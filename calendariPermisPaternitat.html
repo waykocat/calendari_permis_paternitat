@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<title>Calendari de permisos de paternitat/maternitat</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --border: #d7dbe0;
+    --text: #222;
+    --muted: #888;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Segoe UI, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 20px;
+  }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; margin: 0 0 10px 0; }
+  .subtitle { color: var(--muted); margin-top: 0; margin-bottom: 20px; font-size: 13px; }
+
+  .layout { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .forms { flex: 1 1 380px; min-width: 340px; }
+  .calendar-wrap { flex: 2 1 600px; min-width: 320px; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .panel-header .collapsed-info { order: 3; flex: 1 0 100%; font-size: 12px; color: var(--muted); }
+  .collapse-btn { flex: 0 0 auto; width: 30px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; transition: transform .15s; }
+  .panel.collapsed .collapse-btn { transform: rotate(-90deg); }
+  .panel.collapsed .panel-body { display: none; }
+  .panel:not(.collapsed) .collapsed-info { display: none; }
+  .panel-body { margin-top: 10px; }
+  .clickable { cursor: pointer; user-select: none; }
+  .progenitor-title { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
+  .progenitor-title input[type=color] { flex: 0 0 32px; width: 32px; height: 28px; border: none; padding: 0; background: none; cursor: pointer; }
+  .progenitor-title input[type=text] { width: 150px; font-weight: 600; border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; font-size: 14px; }
+
+  label { font-size: 12px; color: #555; display: block; margin-bottom: 2px; }
+  .row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 110px; }
+  input[type=date], input[type=number], input[type=text], select, textarea {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  textarea { font-family: monospace; min-height: 70px; resize: vertical; }
+
+  .period-block {
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    background: #fafbfc;
+  }
+  .period-block .row { margin-bottom: 0; }
+  .period-block .remove-btn { align-self: flex-end; }
+  .period-block:first-child .custom-start-row { display: none; }
+  .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .lang-picker { display: flex; align-items: center; gap: 6px; margin-top: 16px; }
+  .lang-picker label { margin: 0; }
+  .lang-picker select { width: auto; }
+  .qty-unit { display: flex; gap: 4px; }
+  .qty-unit input { flex: 0 0 64px; min-width: 0; }
+  .qty-unit select { flex: 1 1 auto; min-width: 95px; }
+  .period-block .row > div { min-width: 120px; }
+  .period-block .row > div.dur-col { min-width: 170px; }
+  #periodsP1, #periodsP2 { counter-reset: period; }
+  #periodsP1 .period-block, #periodsP2 .period-block { counter-increment: period; }
+  .period-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .period-num::before { content: attr(data-label) " " counter(period); font-size: 12px; font-weight: 600; color: #555; }
+  .period-block .custom-start-row { margin-top: 8px; }
+
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 5px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  button.primary { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+  button.danger { background: #fff0f0; border-color: #e0a0a0; color: #a33; }
+  button.small { padding: 3px 8px; font-size: 12px; }
+  button:hover { filter: brightness(0.96); }
+
+  .toolbar { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+  .holidays-help { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; font-size: 13px; align-items: center; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 16px; height: 16px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.15); display: inline-block; }
+  .swatch.stripe { background-image: repeating-linear-gradient(45deg, var(--c) 0 4px, #fff 4px 8px); }
+  .swatch.solid { background: var(--c); }
+  .swatch.split { background: linear-gradient(135deg, var(--c1) 0 50%, var(--c2) 50% 100%); }
+
+  #calendar { display: grid; gap: 18px; }
+  .month { margin-bottom: 0; }
+  .month-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; text-transform: capitalize; }
+  table.cal { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  table.cal th { font-size: 11px; color: var(--muted); font-weight: 500; padding: 2px 0; }
+  table.cal td {
+    border: 1px solid var(--border);
+    height: 46px;
+    text-align: right;
+    vertical-align: top;
+    padding: 3px 5px;
+    font-size: 12px;
+    position: relative;
+  }
+  table.cal td.empty { background: #fcfcfd; border-color: #eceef1; }
+  table.cal td.weekend:not(.has-leave) { background: #f0f1f3; color: #999; }
+  table.cal td .daynum { font-weight: 600; }
+  table.cal td.holiday::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #c0392b;
+    border: 1px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.25);
+  }
+  table.cal td.has-leave .daynum { color: #fff; text-shadow: 0 0 2px rgba(0,0,0,0.6); }
+  table.cal td.today { box-shadow: inset 0 0 0 2px #111; }
+  table.cal td.return-day { box-shadow: inset 0 0 0 3px #16a34a, inset 0 0 0 5px #fff; }
+  table.cal td.return-day.today { box-shadow: inset 0 0 0 3px #16a34a, inset 0 0 0 5px #111; }
+  table.cal td .ret-badge {
+    position: absolute; bottom: 5px; left: 5px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #16a34a; color: #fff; border: 2px solid var(--rc, #16a34a);
+    font-size: 9px; line-height: 10px; text-align: center; font-weight: 700;
+    box-sizing: border-box;
+  }
+
+  .warn { background: #fff7e6; border: 1px solid #f0c36d; color: #7a5200; border-radius: 5px; padding: 6px 8px; margin: 6px 0; font-size: 12px; }
+  .muted { color: var(--muted); }
+  .sum-card { border: 1px solid var(--border); border-left: 4px solid var(--pc); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; background: #fff; }
+  .sum-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 10px; }
+  .sum-name { font-weight: 700; font-size: 15px; color: var(--pc); }
+  .stats { display: flex; gap: 6px; flex-wrap: wrap; }
+  .stat { background: #f5f6f8; border-radius: 6px; padding: 4px 10px; min-width: 84px; text-align: center; }
+  .stat .v { font-weight: 600; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+  .stat.ok { background: #ecfdf3; }
+  .stat.ok .v { color: #15803d; }
+  .stat.big .v { font-size: 16px; font-weight: 700; color: var(--pc); }
+  .d-name { color: var(--muted); font-weight: 400; }
+  table.sum { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.sum th { text-align: left; font-weight: 600; color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em; border-bottom: 1px solid var(--border); padding: 4px 8px; }
+  table.sum td { padding: 5px 8px; border-bottom: 1px solid #eef0f3; }
+  table.sum tbody tr:hover td { background: #fafbfc; }
+  table.sum .num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.sum tr.stretch-row td { background: #f3f5f8; font-weight: 600; font-size: 11.5px; color: #333; padding-top: 6px; }
+  table.sum tr.stretch-row .muted { font-weight: 400; }
+  table.sum tr.return-row td { color: #15803d; font-size: 12px; background: #f6fdf9; }
+  .type-badge { display: inline-flex; align-items: center; gap: 6px; }
+  .type-badge .swatch { width: 12px; height: 12px; }
+  .info-chip { display: inline-block; background: #f1f3f6; border-left: 3px solid var(--pc, #999); border-radius: 4px; padding: 2px 8px; margin: 4px 6px 0 0; font-size: 12px; color: #333; white-space: nowrap; }
+  .info-chip .ret { color: #15803d; margin-left: 6px; }
+  .red-dot { color: #c0392b; }
+
+  footer { margin-top: 24px; font-size: 11px; color: var(--muted); }
+  .inline-check { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-bottom: 10px; }
+  .inline-check input { width: auto; }
+
+  /* ---------- Apple-like theme ---------- */
+  :root {
+    --bg: #f5f5f7; --panel: #ffffff; --border: rgba(0,0,0,0.1); --text: #1d1d1f; --muted: #86868b;
+    --accent: #0071e3; --ok: #34c759; --ok-text: #248a3d; --fill: #f2f2f7;
+    --radius: 18px; --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 6px 24px rgba(0,0,0,0.06);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; padding: 0 28px 28px; letter-spacing: -0.005em;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 20; margin: 0 -28px; padding: 14px 28px 12px; align-items: center;
+    background: rgba(245,245,247,0.78); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; margin: 0; }
+  h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .subtitle { font-size: 14px; margin: 14px 0 22px; }
+  .lang-picker { margin-top: 0; }
+  .layout { gap: 24px; }
+  .panel { border: none; border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 20px; }
+  label { color: #6e6e73; font-size: 12px; font-weight: 500; margin-bottom: 4px; }
+  input[type=date], input[type=number], input[type=text], select, textarea {
+    background: var(--fill); border: 1px solid transparent; border-radius: 10px; padding: 8px 10px; font-size: 14px; color: var(--text);
+    font-family: inherit; transition: box-shadow .15s, background .15s, border-color .15s;
+  }
+  textarea { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 13px; }
+  input:focus, select:focus, textarea:focus { outline: none; background: #fff; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(0,113,227,0.18); }
+  input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+  .progenitor-title input[type=text] { background: transparent; border: 1px solid transparent; border-radius: 8px; font-size: 17px; font-weight: 600; padding: 4px 8px; }
+  .progenitor-title input[type=text]:hover { background: var(--fill); }
+  .progenitor-title input[type=color] { flex-basis: 26px; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; }
+  .progenitor-title input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  .progenitor-title input[type=color]::-webkit-color-swatch { border: none; border-radius: 50%; }
+  .period-block { border: none; background: var(--fill); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .period-block input, .period-block select { background: #fff; }
+  .period-num::before { color: #1d1d1f; font-size: 13px; }
+  button {
+    border: none; background: rgba(0,0,0,0.05); color: var(--text); border-radius: 980px; padding: 8px 16px;
+    font-size: 14px; font-weight: 500; font-family: inherit; transition: background .15s, transform .1s;
+  }
+  button:hover { filter: none; background: rgba(0,0,0,0.08); }
+  button:active { transform: scale(0.97); }
+  button.small { padding: 5px 12px; font-size: 13px; }
+  button.primary { background: var(--accent); color: #fff; }
+  button.primary:hover { background: #0077ed; }
+  button.danger { background: rgba(255,59,48,0.1); color: #d70015; }
+  button.danger:hover { background: rgba(255,59,48,0.16); }
+  .collapse-btn { width: 30px; height: 30px; border-radius: 50%; padding: 0; color: #1d1d1f; }
+  .info-chip { background: var(--fill); border-left: none; border-radius: 980px; padding: 3px 10px 3px 8px; }
+  .info-chip::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pc); margin-right: 6px; vertical-align: 1px; }
+  .info-chip .ret, .stat.ok .v, table.sum tr.return-row td { color: var(--ok-text); }
+  .warn { background: #fff8e1; border: none; border-radius: 12px; padding: 10px 12px; color: #8a5a00; }
+  .legend { gap: 16px; font-size: 13px; color: #424245; }
+  .swatch { border-radius: 5px; border-color: rgba(0,0,0,0.08); }
+
+  .sum-card { border: none; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06); padding: 16px; }
+  .sum-name { color: var(--text); font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .sum-name::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--pc); }
+  .stat { background: var(--fill); border-radius: 12px; padding: 8px 12px; min-width: 96px; }
+  .stat .v { font-size: 14px; }
+  .stat .k { font-size: 10.5px; letter-spacing: .02em; margin-top: 2px; }
+  .stat.ok { background: rgba(52,199,89,0.12); }
+  .stat.big .v { font-size: 20px; color: var(--text); }
+  table.sum { font-size: 13px; }
+  table.sum th { border-bottom: 1px solid rgba(0,0,0,0.08); padding: 6px 10px; }
+  table.sum td { padding: 8px 10px; border-bottom: 1px solid rgba(0,0,0,0.05); }
+  table.sum tr.stretch-row td { background: transparent; color: var(--text); font-size: 13px; padding-top: 14px; border-bottom: 1px solid rgba(0,0,0,0.08); }
+  table.sum tr.return-row td { background: transparent; font-weight: 500; }
+  table.sum tbody tr:hover td { background: rgba(0,0,0,0.02); }
+
+  .month-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 8px; }
+  table.cal { border-collapse: separate; border-spacing: 3px; }
+  table.cal th { font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  table.cal td { border: none; border-radius: 9px; background: var(--fill); height: 48px; padding: 5px 7px; font-size: 13px; }
+  table.cal td.empty { background: transparent; }
+  table.cal td.weekend:not(.has-leave) { background: #e8e8ed; color: #8e8e93; }
+  table.cal td .daynum { font-weight: 500; }
+  table.cal td.has-leave .daynum { font-weight: 600; text-shadow: 0 0 3px rgba(0,0,0,0.35); }
+  table.cal td.holiday::before { background: #ff3b30; }
+  table.cal td.today { box-shadow: inset 0 0 0 2px #1d1d1f; }
+  table.cal td.return-day { box-shadow: inset 0 0 0 3px var(--ok), inset 0 0 0 5px #fff; }
+  table.cal td.return-day.today { box-shadow: inset 0 0 0 3px var(--ok), inset 0 0 0 5px #1d1d1f; }
+  table.cal td .ret-badge { background: var(--ok); }
+  footer { font-size: 12px; }
+  @media print {
+    body { padding: 0; background: #fff; }
+    .forms, .toolbar, .no-print, footer, .subtitle { display: none !important; }
+    table.cal td.today { box-shadow: none; }
+    table.cal td.return-day.today { box-shadow: inset 0 0 0 3px #16a34a, inset 0 0 0 5px #fff; }
+    .layout { display: block; }
+    .calendar-wrap { width: 100%; }
+    #calendar { grid-template-columns: repeat(2, 1fr) !important; gap: 10px; }
+    .month { page-break-inside: avoid; break-inside: avoid; }
+    .panel { border: none; padding: 0; box-shadow: none; }
+    .topbar { position: static; background: none; border: none; backdrop-filter: none; }
+    table.cal td.return-day.today { box-shadow: inset 0 0 0 3px var(--ok), inset 0 0 0 5px #fff; }
+    table.cal td { height: 40px; }
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1 data-i18n="title"></h1>
+  <div class="no-print lang-picker">
+    <label for="langSelect" data-i18n="language"></label>
+    <select id="langSelect" onchange="setLanguage(this.value)">
+      <option value="ca">Català</option>
+      <option value="es">Castellano</option>
+      <option value="en">English</option>
+    </select>
+  </div>
+</div>
+<p class="subtitle" data-i18n="subtitle"></p>
+
+<div class="layout">
+  <div class="forms">
+
+    <div class="panel" id="panelHol">
+      <div class="panel-header">
+        <h2 data-i18n="holidays" class="clickable" onclick="toggleCollapse('Hol')" style="margin:0;"></h2>
+        <span class="collapsed-info" id="infoHol"></span>
+        <button class="small collapse-btn" id="collapseBtnHol" onclick="toggleCollapse('Hol')" aria-expanded="true" aria-controls="bodyHol"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+      </div>
+      <div class="panel-body" id="bodyHol" style="margin-top:10px;">
+      <label for="holidaysInput" data-i18n="holidaysFormat"></label>
+      <textarea id="holidaysInput" placeholder="29/03/2024&#10;01/04/2024"></textarea>
+      <div class="holidays-help" data-i18n="holidaysHelp1"></div>
+
+      <div class="row" style="margin-top:10px; align-items:flex-end;">
+        <div style="flex:0 0 90px;">
+          <label for="holidayYear" data-i18n="year"></label>
+          <input type="number" id="holidayYear" value="">
+        </div>
+        <div style="flex:0 0 auto;">
+          <button class="small" onclick="addStateHolidays()" data-i18n="btnState"></button>
+        </div>
+        <div style="flex:0 0 auto;">
+          <button class="small" onclick="addCataloniaHolidays()" data-i18n="btnCatalonia"></button>
+        </div>
+      </div>
+      <div class="holidays-help" data-i18n="holidaysHelp2"></div>
+
+      <div class="row" style="margin-top:8px; align-items:flex-end;">
+        <div>
+          <label for="singleHolidayDate" data-i18n="addSingleShared"></label>
+          <input type="date" id="singleHolidayDate">
+        </div>
+        <div style="flex:0 0 auto;">
+          <button class="small" onclick="addSingleHoliday('singleHolidayDate','holidaysInput')" data-i18n="add"></button>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panelP1">
+      <div class="panel-header">
+        <div class="progenitor-title">
+          <input type="color" id="colorP1" value="#0071e3">
+          <input type="text" id="nameP1" value="">
+        </div>
+        <span class="collapsed-info" id="infoP1"></span>
+        <button class="small collapse-btn" id="collapseBtnP1" onclick="toggleCollapse('P1')" aria-expanded="true" aria-controls="bodyP1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+      </div>
+      <div class="panel-body" id="bodyP1">
+      <div class="row">
+        <div>
+          <label for="startP1" data-i18n="startDate"></label>
+          <input type="date" id="startP1">
+        </div>
+      </div>
+      <div id="periodsP1"></div>
+      <button class="small" onclick="addPeriod('P1')" data-i18n="addPeriod"></button>
+
+      <div class="period-block" style="margin-top:12px;">
+        <label for="localHolidaysP1" data-i18n="localHolidays"></label>
+        <textarea id="localHolidaysP1" style="min-height:50px;" data-i18n-ph="localPlaceholder"></textarea>
+        <div class="row" style="margin-top:6px; align-items:flex-end;">
+          <div>
+            <label for="singleLocalDateP1" data-i18n="addSingle"></label>
+            <input type="date" id="singleLocalDateP1">
+          </div>
+          <div style="flex:0 0 auto;">
+            <button class="small" onclick="addSingleHoliday('singleLocalDateP1','localHolidaysP1')" data-i18n="add"></button>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <label class="inline-check" style="color:var(--text);">
+      <input type="checkbox" id="enableP2" onchange="toggleP2()">
+      <span data-i18n="enableP2"></span>
+    </label>
+
+    <div class="panel" id="panelP2" style="display:none;">
+      <div class="panel-header">
+        <div class="progenitor-title">
+          <input type="color" id="colorP2" value="#ff9500">
+          <input type="text" id="nameP2" value="">
+        </div>
+        <span class="collapsed-info" id="infoP2"></span>
+        <button class="small collapse-btn" id="collapseBtnP2" onclick="toggleCollapse('P2')" aria-expanded="true" aria-controls="bodyP2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+      </div>
+      <div class="panel-body" id="bodyP2">
+      <div class="row">
+        <div>
+          <label for="startP2" data-i18n="startDate"></label>
+          <input type="date" id="startP2">
+        </div>
+      </div>
+      <div id="periodsP2"></div>
+      <button class="small" onclick="addPeriod('P2')" data-i18n="addPeriod"></button>
+
+      <div class="period-block" style="margin-top:12px;">
+        <label for="localHolidaysP2" data-i18n="localHolidays"></label>
+        <textarea id="localHolidaysP2" style="min-height:50px;" data-i18n-ph="localPlaceholder"></textarea>
+        <div class="row" style="margin-top:6px; align-items:flex-end;">
+          <div>
+            <label for="singleLocalDateP2" data-i18n="addSingle"></label>
+            <input type="date" id="singleLocalDateP2">
+          </div>
+          <div style="flex:0 0 auto;">
+            <button class="small" onclick="addSingleHoliday('singleLocalDateP2','localHolidaysP2')" data-i18n="add"></button>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="primary" onclick="calculate()" data-i18n="recalc"></button>
+      <button onclick="resetAll()" class="danger" data-i18n="reset"></button>
+    </div>
+  </div>
+
+  <div class="calendar-wrap">
+    <div class="panel">
+      <h2 data-i18n="summary"></h2>
+      <div id="summary" style="font-size:13px;"></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="row" style="align-items:center; max-width:420px;">
+      <div class="no-print" style="max-width:140px;">
+        <label for="calColumns" data-i18n="monthsPerRow"></label>
+        <select id="calColumns" onchange="calculate()">
+          <option value="1">1</option>
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="6">6</option>
+        </select>
+      </div>
+      <div style="flex:0 0 auto; align-self:flex-end;">
+        <button class="no-print" onclick="window.print()" data-i18n="print"></button>
+      </div>
+    </div>
+    <div id="calendar"></div>
+  </div>
+</div>
+
+<footer data-i18n="footer"></footer>
+
+<script>
+const STORAGE_KEY = 'permisPaternitatState_v1';
+const LANG_KEY = 'permisPaternitatLang';
+
+// ---------- Translations ----------
+// Strings may contain {placeholders} replaced by t(key, params).
+const I18N = {
+  ca: {
+    htmlTitle: 'Calendari de permisos de paternitat/maternitat',
+    title: 'Calendari de permisos de paternitat / maternitat',
+    subtitle: 'Eina autocontinguda (sense dependències externes). Les dades es desen automàticament al navegador.',
+    language: 'Idioma',
+    holidays: 'Festius',
+    holidaysFormat: 'Un festiu per línia, format dd/mm/aaaa',
+    holidaysHelp1: 'Només afecten el còmput de "dies laborables" (lactància, vacances, etc.) i el dia de reincorporació. Recorda carregar els festius de tots els anys que abasti el permís.',
+    year: 'Any',
+    btnState: '+ Festius estat espanyol',
+    btnCatalonia: '+ Festius Catalunya',
+    holidaysHelp2: '"Festius Catalunya" inclou els estatals més els propis (Setmana Santa calculada, Sant Joan, Diada, Sant Esteve). No inclou els 2 festius locals/municipals de cada ajuntament: si afecten els dos progenitors, afegeix-los aquí; si només afecten un, afegeix-los al seu propi panell.',
+    addSingleShared: 'Afegir dia solt (festiu compartit per tothom)',
+    add: '+ Afegir',
+    startDate: "Data d'inici del permís",
+    addPeriod: '+ Afegir període',
+    localHolidays: 'Festius locals (opcional, només afecten aquest progenitor, p.ex. municipi de la feina)',
+    localPlaceholder: 'Un festiu per línia dd/mm/aaaa',
+    addSingle: 'Afegir dia solt',
+    enableP2: 'Activar segon progenitor',
+    recalc: 'Recalcular calendari',
+    reset: 'Esborrar dades desades',
+    summary: 'Resum',
+    monthsPerRow: 'Mesos per fila',
+    print: '🖶 Imprimir / Exportar a PDF',
+    footer: 'Fet amb HTML/CSS/JS pur — obre aquest fitxer directament al navegador, no requereix servidor ni internet.',
+    parent: 'Progenitor {n}',
+    period: 'Període',
+    remove: '✕ Eliminar',
+    removeTitle: 'Eliminar període',
+    type: 'Tipus',
+    duration: 'Durada',
+    label: 'Etiqueta',
+    typeNatural: 'Dies naturals',
+    typeLabor: 'Dies laborables',
+    unitDays: 'dies',
+    unitWeeks: 'setmanes',
+    customStart: "Data d'inici personalitzada (opcional, si no s'indica continua just després del període anterior)",
+    natShort: 'naturals',
+    laborShort: 'laborables',
+    defInitial: 'Permís inicial',
+    defLactation: 'Lactància',
+    defVacPrev: 'Vacances any anterior',
+    defVacCurr: 'Vacances any en curs',
+    warnOverlap: '"{label}" comença el {start}, abans que acabi el període anterior ({prevEnd}).',
+    warnInvalid: 'Festius amb format incorrecte (ignorats): {list}',
+    warnInvalidLocal: 'Festius locals de {name} amb format incorrecte (ignorats): {list}',
+    warnMissingYears: 'No hi ha festius carregats per a: {list}. Afegeix-los per calcular bé els dies laborables.',
+    noData: "Indica una data d'inici i almenys un període per veure el calendari.",
+    colPeriod: 'Període', colType: 'Tipus', colDays: 'Dies', colStart: 'Inici', colEnd: 'Fi',
+    lastDay: 'Últim dia de permís',
+    returnDay: 'Reincorporació',
+    statStart: 'Inici',
+    statLast: 'Últim dia',
+    statAway: 'Dies fora de la feina',
+    statSplit: 'Naturals + laborables',
+    stretch: 'Tram {i}',
+    stretchRange: '{start} → {end} · {n} dies',
+    finalReturn: 'Reincorporació final',
+    noPeriods: 'Sense períodes amb durada.',
+    legendNatural: '{name} — dies naturals',
+    legendLabor: '{name} — dies laborables',
+    legendBoth: 'Tots dos de permís',
+    legendShared: 'Festiu compartit',
+    legendReturn: 'Reincorporació',
+    legendToday: 'Avui',
+    legendLocal: '{name} — festiu local propi',
+    tipHoliday: 'Festiu',
+    tipLocal: 'Festiu local de {name}',
+    tipReturn: 'Reincorporació de {name}',
+    tipToday: 'Avui',
+    toggleTitle: 'Plegar / desplegar',
+    infoHolidays: '{n} festius',
+    confirmReset: 'Segur que vols esborrar totes les dades desades i tornar als valors per defecte?',
+    weekdays: ['dl','dt','dc','dj','dv','ds','dg'],
+    months: ['gener','febrer','març','abril','maig','juny','juliol','agost','setembre','octubre','novembre','desembre']
+  },
+  es: {
+    htmlTitle: 'Calendario de permisos de paternidad/maternidad',
+    title: 'Calendario de permisos de paternidad / maternidad',
+    subtitle: 'Herramienta autocontenida (sin dependencias externas). Los datos se guardan automáticamente en el navegador.',
+    language: 'Idioma',
+    holidays: 'Festivos',
+    holidaysFormat: 'Un festivo por línea, formato dd/mm/aaaa',
+    holidaysHelp1: 'Solo afectan al cómputo de "días laborables" (lactancia, vacaciones, etc.) y al día de reincorporación. Recuerda cargar los festivos de todos los años que abarque el permiso.',
+    year: 'Año',
+    btnState: '+ Festivos estatales (España)',
+    btnCatalonia: '+ Festivos Cataluña',
+    holidaysHelp2: '"Festivos Cataluña" incluye los estatales más los propios (Semana Santa calculada, San Juan, Diada, San Esteban). No incluye los 2 festivos locales/municipales de cada ayuntamiento: si afectan a ambos progenitores, añádelos aquí; si solo afectan a uno, añádelos en su propio panel.',
+    addSingleShared: 'Añadir día suelto (festivo compartido por todos)',
+    add: '+ Añadir',
+    startDate: 'Fecha de inicio del permiso',
+    addPeriod: '+ Añadir periodo',
+    localHolidays: 'Festivos locales (opcional, solo afectan a este progenitor, p. ej. municipio del trabajo)',
+    localPlaceholder: 'Un festivo por línea dd/mm/aaaa',
+    addSingle: 'Añadir día suelto',
+    enableP2: 'Activar segundo progenitor',
+    recalc: 'Recalcular calendario',
+    reset: 'Borrar datos guardados',
+    summary: 'Resumen',
+    monthsPerRow: 'Meses por fila',
+    print: '🖶 Imprimir / Exportar a PDF',
+    footer: 'Hecho con HTML/CSS/JS puro — abre este archivo directamente en el navegador, no requiere servidor ni internet.',
+    parent: 'Progenitor {n}',
+    period: 'Periodo',
+    remove: '✕ Eliminar',
+    removeTitle: 'Eliminar periodo',
+    type: 'Tipo',
+    duration: 'Duración',
+    label: 'Etiqueta',
+    typeNatural: 'Días naturales',
+    typeLabor: 'Días laborables',
+    unitDays: 'días',
+    unitWeeks: 'semanas',
+    customStart: 'Fecha de inicio personalizada (opcional, si no se indica continúa justo después del periodo anterior)',
+    natShort: 'naturales',
+    laborShort: 'laborables',
+    defInitial: 'Permiso inicial',
+    defLactation: 'Lactancia',
+    defVacPrev: 'Vacaciones año anterior',
+    defVacCurr: 'Vacaciones año en curso',
+    warnOverlap: '"{label}" empieza el {start}, antes de que termine el periodo anterior ({prevEnd}).',
+    warnInvalid: 'Festivos con formato incorrecto (ignorados): {list}',
+    warnInvalidLocal: 'Festivos locales de {name} con formato incorrecto (ignorados): {list}',
+    warnMissingYears: 'No hay festivos cargados para: {list}. Añádelos para calcular bien los días laborables.',
+    noData: 'Indica una fecha de inicio y al menos un periodo para ver el calendario.',
+    colPeriod: 'Periodo', colType: 'Tipo', colDays: 'Días', colStart: 'Inicio', colEnd: 'Fin',
+    lastDay: 'Último día de permiso',
+    returnDay: 'Reincorporación',
+    statStart: 'Inicio',
+    statLast: 'Último día',
+    statAway: 'Días fuera del trabajo',
+    statSplit: 'Naturales + laborables',
+    stretch: 'Tramo {i}',
+    stretchRange: '{start} → {end} · {n} días',
+    finalReturn: 'Reincorporación final',
+    noPeriods: 'Sin periodos con duración.',
+    legendNatural: '{name} — días naturales',
+    legendLabor: '{name} — días laborables',
+    legendBoth: 'Ambos de permiso',
+    legendShared: 'Festivo compartido',
+    legendReturn: 'Reincorporación',
+    legendToday: 'Hoy',
+    legendLocal: '{name} — festivo local propio',
+    tipHoliday: 'Festivo',
+    tipLocal: 'Festivo local de {name}',
+    tipReturn: 'Reincorporación de {name}',
+    tipToday: 'Hoy',
+    toggleTitle: 'Plegar / desplegar',
+    infoHolidays: '{n} festivos',
+    confirmReset: '¿Seguro que quieres borrar todos los datos guardados y volver a los valores por defecto?',
+    weekdays: ['lu','ma','mi','ju','vi','sá','do'],
+    months: ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
+  },
+  en: {
+    htmlTitle: 'Parental leave calendar',
+    title: 'Parental leave calendar',
+    subtitle: 'Self-contained tool (no external dependencies). Data is saved automatically in the browser.',
+    language: 'Language',
+    holidays: 'Public holidays',
+    holidaysFormat: 'One holiday per line, format dd/mm/yyyy',
+    holidaysHelp1: 'They only affect the "working days" count (breastfeeding leave, vacation, etc.) and the return-to-work day. Remember to load the holidays of every year the leave spans.',
+    year: 'Year',
+    btnState: '+ Spain national holidays',
+    btnCatalonia: '+ Catalonia holidays',
+    holidaysHelp2: '"Catalonia holidays" includes the national ones plus the regional ones (computed Easter, St John, Diada, St Stephen). It does not include the 2 local/municipal holidays set by each town council: if they affect both parents, add them here; if they only affect one, add them in that parent\'s own panel.',
+    addSingleShared: 'Add single day (holiday shared by everyone)',
+    add: '+ Add',
+    startDate: 'Leave start date',
+    addPeriod: '+ Add period',
+    localHolidays: 'Local holidays (optional, only affect this parent, e.g. town of the workplace)',
+    localPlaceholder: 'One holiday per line dd/mm/yyyy',
+    addSingle: 'Add single day',
+    enableP2: 'Enable second parent',
+    recalc: 'Recalculate calendar',
+    reset: 'Delete saved data',
+    summary: 'Summary',
+    monthsPerRow: 'Months per row',
+    print: '🖶 Print / Export to PDF',
+    footer: 'Built with plain HTML/CSS/JS — open this file directly in the browser, no server or internet needed.',
+    parent: 'Parent {n}',
+    period: 'Period',
+    remove: '✕ Remove',
+    removeTitle: 'Remove period',
+    type: 'Type',
+    duration: 'Duration',
+    label: 'Label',
+    typeNatural: 'Calendar days',
+    typeLabor: 'Working days',
+    unitDays: 'days',
+    unitWeeks: 'weeks',
+    customStart: 'Custom start date (optional, if empty it continues right after the previous period)',
+    natShort: 'calendar',
+    laborShort: 'working',
+    defInitial: 'Initial leave',
+    defLactation: 'Breastfeeding leave',
+    defVacPrev: 'Vacation (previous year)',
+    defVacCurr: 'Vacation (current year)',
+    warnOverlap: '"{label}" starts on {start}, before the previous period ends ({prevEnd}).',
+    warnInvalid: 'Holidays with invalid format (ignored): {list}',
+    warnInvalidLocal: 'Local holidays of {name} with invalid format (ignored): {list}',
+    warnMissingYears: 'No holidays loaded for: {list}. Add them to compute working days correctly.',
+    noData: 'Enter a start date and at least one period to see the calendar.',
+    colPeriod: 'Period', colType: 'Type', colDays: 'Days', colStart: 'Start', colEnd: 'End',
+    lastDay: 'Last day of leave',
+    returnDay: 'Back to work',
+    statStart: 'Start',
+    statLast: 'Last day',
+    statAway: 'Days away from work',
+    statSplit: 'Calendar + working',
+    stretch: 'Stretch {i}',
+    stretchRange: '{start} → {end} · {n} days',
+    finalReturn: 'Final return to work',
+    noPeriods: 'No periods with a duration.',
+    legendNatural: '{name} — calendar days',
+    legendLabor: '{name} — working days',
+    legendBoth: 'Both on leave',
+    legendShared: 'Shared holiday',
+    legendReturn: 'Back to work',
+    legendToday: 'Today',
+    legendLocal: '{name} — own local holiday',
+    tipHoliday: 'Holiday',
+    tipLocal: 'Local holiday of {name}',
+    tipReturn: '{name} back to work',
+    tipToday: 'Today',
+    toggleTitle: 'Collapse / expand',
+    infoHolidays: '{n} holidays',
+    confirmReset: 'Are you sure you want to delete all saved data and go back to the defaults?',
+    weekdays: ['Mo','Tu','We','Th','Fr','Sa','Su'],
+    months: ['January','February','March','April','May','June','July','August','September','October','November','December']
+  }
+};
+// Keys whose default text is replaced when switching language (only if the user didn't edit it).
+const DEFAULT_LABEL_KEYS = ['defInitial', 'defLactation', 'defVacPrev', 'defVacCurr'];
+
+function detectLanguage() {
+  let saved = null;
+  try { saved = localStorage.getItem(LANG_KEY); } catch (e) { /* storage unavailable */ }
+  if (saved && I18N[saved]) return saved;
+  const nav = (navigator.language || 'ca').slice(0, 2).toLowerCase();
+  return I18N[nav] ? nav : 'ca';
+}
+let currentLang = detectLanguage();
+
+function t(key, params) {
+  let s = I18N[currentLang][key];
+  if (s === undefined) s = I18N.ca[key];
+  if (s === undefined) return key;
+  if (typeof s !== 'string') return s;
+  return params ? s.replace(/\{(\w+)\}/g, (m, k) => (params[k] !== undefined ? params[k] : m)) : s;
+}
+function defaultParentName(n) { return t('parent', { n }); }
+
+function applyTranslations(root) {
+  root = root || document;
+  root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  root.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  root.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  root.querySelectorAll('[data-i18n-label]').forEach(el => { el.dataset.label = t(el.dataset.i18nLabel); });
+  root.querySelectorAll('.collapse-btn').forEach(el => { el.title = t('toggleTitle'); });
+}
+
+// Replace a text that still equals a default (in any language) with the current language version.
+function translateIfDefault(value, keys, params) {
+  for (const key of keys) {
+    for (const lang of Object.keys(I18N)) {
+      const tpl = I18N[lang][key];
+      const text = params ? tpl.replace(/\{(\w+)\}/g, (m, k) => params[k]) : tpl;
+      if (value === text) return t(key, params);
+    }
+  }
+  return value;
+}
+
+function setLanguage(lang) {
+  if (!I18N[lang]) lang = 'ca';
+  currentLang = lang;
+  try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* storage unavailable */ }
+  document.documentElement.lang = lang;
+  document.title = t('htmlTitle');
+  document.getElementById('langSelect').value = lang;
+  applyTranslations();
+  ['P1', 'P2'].forEach((prog, i) => {
+    const nameEl = document.getElementById('name' + prog);
+    nameEl.value = nameEl.value ? translateIfDefault(nameEl.value, ['parent'], { n: i + 1 }) : defaultParentName(i + 1);
+  });
+  document.querySelectorAll('.f-label').forEach(el => { el.value = translateIfDefault(el.value, DEFAULT_LABEL_KEYS); });
+  if (document.getElementById('calendar').dataset.ready) calculate();
+}
+
+// ---------- Date helpers ----------
+function parseISO(s) { // yyyy-mm-dd -> Date (local midnight)
+  const [y,m,d] = s.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+function toISO(date) {
+  const y = date.getFullYear(), m = String(date.getMonth()+1).padStart(2,'0'), d = String(date.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+function formatDMY(date) {
+  const d = String(date.getDate()).padStart(2,'0'), m = String(date.getMonth()+1).padStart(2,'0'), y = date.getFullYear();
+  return `${d}/${m}/${y}`;
+}
+// Returns null when the text is not a valid dd/mm/yyyy date (also accepts d/m/yyyy).
+function parseDMY(s) {
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s).trim());
+  if (!match) return null;
+  const d = +match[1], m = +match[2], y = +match[3];
+  const date = new Date(y, m-1, d);
+  if (date.getFullYear() !== y || date.getMonth() !== m-1 || date.getDate() !== d) return null;
+  return date;
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function safeColor(c) {
+  return /^#[0-9a-fA-F]{6}$/.test(c) ? c : '#888888';
+}
+function dayName(date) {
+  return t('weekdays')[(date.getDay() + 6) % 7];
+}
+function diffDaysInclusive(a, b) {
+  return Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000) + 1;
+}
+function addDays(date, n) {
+  const r = new Date(date);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+function isWeekend(date) {
+  const dow = date.getDay(); // 0 Sun, 6 Sat
+  return dow === 0 || dow === 6;
+}
+
+// ---------- Holiday generators (Spain state-level + Catalonia) ----------
+// Easter Sunday (Gregorian calendar) via the Meeus/Jones/Butcher algorithm.
+function computeEaster(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31); // 3=March, 4=April
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+// Fixed-date holidays common to the whole Spanish state.
+function spainNationalHolidays(year) {
+  return [
+    new Date(year, 0, 1),   // Cap d'Any
+    new Date(year, 0, 6),   // Reis
+    new Date(year, 4, 1),   // Festa del Treball
+    new Date(year, 7, 15),  // L'Assumpció
+    new Date(year, 9, 12),  // Festa Nacional d'Espanya
+    new Date(year, 10, 1),  // Tots Sants
+    new Date(year, 11, 6),  // Dia de la Constitució
+    new Date(year, 11, 8),  // La Immaculada
+    new Date(year, 11, 25), // Nadal
+  ];
+}
+// Catalonia's official calendar = state-level holidays + Catalonia-specific ones.
+// Does NOT include the 2 local/municipal holidays set yearly by each town council.
+function cataloniaHolidays(year) {
+  const easter = computeEaster(year);
+  const goodFriday = addDays(easter, -2);
+  const easterMonday = addDays(easter, 1);
+  return [
+    ...spainNationalHolidays(year),
+    goodFriday,            // Divendres Sant
+    easterMonday,          // Dilluns de Pasqua Florida
+    new Date(year, 5, 24), // Sant Joan
+    new Date(year, 8, 11), // Diada Nacional de Catalunya
+    new Date(year, 11, 26) // Sant Esteve
+  ];
+}
+function mergeHolidayDates(newDates, textareaId) {
+  textareaId = textareaId || 'holidaysInput';
+  const textarea = document.getElementById(textareaId);
+  const existing = textarea.value.split('\n').map(l => l.trim()).filter(Boolean);
+  const set = new Set();
+  const invalid = [];
+  existing.forEach(s => {
+    const d = parseDMY(s);
+    if (d) set.add(formatDMY(d)); else invalid.push(s);
+  });
+  newDates.forEach(d => set.add(formatDMY(d)));
+  const sorted = Array.from(set)
+    .map(s => ({ str: s, date: parseDMY(s) }))
+    .sort((a, b) => a.date - b.date)
+    .map(o => o.str);
+  // Keep unparseable lines at the end so the user can fix them instead of losing them.
+  textarea.value = sorted.concat(invalid).join('\n');
+  scheduleCalculate();
+}
+function getHolidayYear() {
+  const el = document.getElementById('holidayYear');
+  const year = parseInt(el.value, 10);
+  if (!year) {
+    const current = new Date().getFullYear();
+    el.value = current;
+    return current;
+  }
+  return year;
+}
+function addStateHolidays() {
+  mergeHolidayDates(spainNationalHolidays(getHolidayYear()), 'holidaysInput');
+}
+function addCataloniaHolidays() {
+  mergeHolidayDates(cataloniaHolidays(getHolidayYear()), 'holidaysInput');
+}
+function addSingleHoliday(dateInputId, textareaId) {
+  dateInputId = dateInputId || 'singleHolidayDate';
+  textareaId = textareaId || 'holidaysInput';
+  const input = document.getElementById(dateInputId);
+  const val = input.value;
+  if (!val) return;
+  mergeHolidayDates([parseISO(val)], textareaId);
+  input.value = '';
+}
+// Returns { set, invalid } with dates normalised to dd/mm/yyyy.
+function readHolidaySetFrom(textareaId) {
+  const set = new Set();
+  const invalid = [];
+  document.getElementById(textareaId).value.split('\n').forEach(line => {
+    const t = line.trim();
+    if (!t) return;
+    const d = parseDMY(t);
+    if (d) set.add(formatDMY(d)); else invalid.push(t);
+  });
+  return { set, invalid };
+}
+
+// ---------- Core calculation (based on testDates.py, with inclusive ranges) ----------
+// All segment ranges are INCLUSIVE: [start, end] are real leave days, so no day is
+// painted twice and the return-to-work day is never painted as leave.
+function isOffDay(date, holidaySet) {
+  return isWeekend(date) || holidaySet.has(formatDMY(date));
+}
+function firstWorkingDayFrom(date, holidaySet) {
+  let d = new Date(date);
+  while (isOffDay(d, holidaySet)) d = addDays(d, 1);
+  return d;
+}
+
+// Build sequential segments for a progenitor given start date + ordered period blocks.
+function computeSegments(startDate, blocks, holidaySet) {
+  const segments = [];
+  const warnings = [];
+  let cursor = new Date(startDate); // first day available for the next period
+  let prevEnd = null;
+  blocks.forEach((b, idx) => {
+    const label = b.label || (b.type === 'natural' ? t('typeNatural') : t('typeLabor'));
+    // The very first period always starts on the progenitor's start date.
+    // Subsequent periods may override their start date (e.g. a period that
+    // begins some weeks/months after the previous one ends).
+    if (idx > 0 && b.customStart) {
+      const custom = parseISO(b.customStart);
+      if (prevEnd && custom <= prevEnd) {
+        warnings.push(t('warnOverlap', { label, start: formatDMY(custom), prevEnd: formatDMY(prevEnd) }));
+      }
+      cursor = custom;
+    }
+    if (!(b.days > 0)) return;
+    let segStart, segEnd;
+    if (b.type === 'natural') {
+      segStart = new Date(cursor);
+      segEnd = addDays(cursor, b.days - 1);
+    } else {
+      segStart = firstWorkingDayFrom(cursor, holidaySet);
+      segEnd = segStart;
+      let count = 1;
+      while (count < b.days) {
+        segEnd = addDays(segEnd, 1);
+        if (!isOffDay(segEnd, holidaySet)) count++;
+      }
+    }
+    segments.push({ start: segStart, end: segEnd, type: b.type, label, days: b.days });
+    prevEnd = segEnd;
+    cursor = addDays(segEnd, 1);
+  });
+
+  let lastDay = null, returnDay = null;
+  const stretches = [];
+  if (segments.length) {
+    lastDay = segments.reduce((max, s) => s.end > max ? s.end : max, segments[0].end);
+    returnDay = firstWorkingDayFrom(addDays(lastDay, 1), holidaySet);
+    // Group periods into stretches of continuous absence: a new stretch starts only
+    // when there is at least one working day between two periods.
+    const sorted = segments.slice().sort((a, b) => a.start - b.start);
+    let cur = { start: sorted[0].start, end: sorted[0].end };
+    for (let i = 1; i < sorted.length; i++) {
+      const s = sorted[i];
+      if (s.start <= firstWorkingDayFrom(addDays(cur.end, 1), holidaySet)) {
+        if (s.end > cur.end) cur.end = s.end;
+      } else {
+        stretches.push(cur);
+        cur = { start: s.start, end: s.end };
+      }
+    }
+    stretches.push(cur);
+    stretches.forEach(st => { st.returnDay = firstWorkingDayFrom(addDays(st.end, 1), holidaySet); });
+  }
+  return { segments, warnings, lastDay, returnDay, stretches };
+}
+
+// ---------- UI: period blocks ----------
+function periodRowTemplate(id, block) {
+  const qty = block.unit === 'setmanes' ? (block.qty !== undefined ? block.qty : Math.round((block.days||0)/7)) : (block.qty !== undefined ? block.qty : block.days);
+  const unit = block.unit || 'dies';
+  const customStart = block.customStart || '';
+  return `
+    <div class="period-block" data-id="${id}">
+      <div class="period-head">
+        <span class="period-num" data-i18n-label="period" data-label="${escapeHtml(t('period'))}"></span>
+        <button class="small danger" onclick="removePeriod(this)" data-i18n="remove" data-i18n-title="removeTitle" title="${escapeHtml(t('removeTitle'))}">${escapeHtml(t('remove'))}</button>
+      </div>
+      <div class="row">
+        <div>
+          <label data-i18n="type">${escapeHtml(t('type'))}</label>
+          <select onchange="markDirty()" class="f-type">
+            <option value="natural" ${block.type==='natural'?'selected':''} data-i18n="typeNatural">${escapeHtml(t('typeNatural'))}</option>
+            <option value="laboral" ${block.type==='laboral'?'selected':''} data-i18n="typeLabor">${escapeHtml(t('typeLabor'))}</option>
+          </select>
+        </div>
+        <div class="dur-col">
+          <label data-i18n="duration">${escapeHtml(t('duration'))}</label>
+          <div class="qty-unit">
+            <input type="number" min="0" class="f-qty" value="${qty}" onchange="markDirty()">
+            <select class="f-unit" onchange="markDirty()">
+              <option value="dies" ${unit==='dies'?'selected':''} data-i18n="unitDays">${escapeHtml(t('unitDays'))}</option>
+              <option value="setmanes" ${unit==='setmanes'?'selected':''} data-i18n="unitWeeks">${escapeHtml(t('unitWeeks'))}</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label data-i18n="label">${escapeHtml(t('label'))}</label>
+          <input type="text" class="f-label" value="${escapeHtml(block.label || '')}" onchange="markDirty()">
+        </div>
+      </div>
+      <div class="row custom-start-row">
+        <div>
+          <label data-i18n="customStart">${escapeHtml(t('customStart'))}</label>
+          <input type="date" class="f-custom-start" value="${escapeHtml(customStart)}" onchange="markDirty()">
+        </div>
+      </div>
+    </div>`;
+}
+let blockCounter = 0;
+function addPeriod(prog, block) {
+  blockCounter++;
+  const container = document.getElementById('periods' + prog);
+  const b = block || { type: 'laboral', days: 1, label: '' };
+  container.insertAdjacentHTML('beforeend', periodRowTemplate(blockCounter, b));
+  markDirty();
+}
+function removePeriod(btn) {
+  btn.closest('.period-block').remove();
+  markDirty();
+}
+function toggleP2() {
+  document.getElementById('panelP2').style.display = document.getElementById('enableP2').checked ? 'block' : 'none';
+  markDirty();
+}
+// Any change in the form recalculates (and therefore saves) after a short pause.
+let calcTimer = null;
+let suspendAutoCalc = false;
+function scheduleCalculate() {
+  if (suspendAutoCalc) return;
+  clearTimeout(calcTimer);
+  calcTimer = setTimeout(calculate, 300);
+}
+function markDirty() { scheduleCalculate(); }
+
+// ---------- Collapsible panels ----------
+const COLLAPSIBLE = ['Hol', 'P1', 'P2'];
+function setCollapsed(key, collapsed) {
+  const panel = document.getElementById('panel' + key);
+  panel.classList.toggle('collapsed', !!collapsed);
+  document.getElementById('collapseBtn' + key).setAttribute('aria-expanded', String(!collapsed));
+}
+function toggleCollapse(key) {
+  setCollapsed(key, !document.getElementById('panel' + key).classList.contains('collapsed'));
+  saveState();
+}
+function isCollapsed(key) {
+  return document.getElementById('panel' + key).classList.contains('collapsed');
+}
+// One-line summary shown in the header while a panel is collapsed.
+function updateCollapsedInfo(progList, holidaySet) {
+  document.getElementById('infoHol').textContent = t('infoHolidays', { n: holidaySet.size });
+  ['P1', 'P2'].forEach(prog => {
+    const p = progList.find(x => x.key === prog);
+    const el = document.getElementById('info' + prog);
+    if (!p || !p.segments.length) { el.innerHTML = ''; return; }
+    el.innerHTML = p.stretches.map(st =>
+      `<span class="info-chip" style="--pc:${p.color}">${formatDMY(st.start)} → ${formatDMY(st.end)}`
+      + `<span class="ret" title="${escapeHtml(t('returnDay'))}">↩ ${formatDMY(st.returnDay)}</span></span>`
+    ).join('');
+  });
+}
+
+function readBlocks(prog) {
+  const blocks = [];
+  document.querySelectorAll('#periods' + prog + ' .period-block').forEach(el => {
+    const qty = Math.max(0, parseInt(el.querySelector('.f-qty').value, 10) || 0);
+    const unit = el.querySelector('.f-unit').value;
+    const days = unit === 'setmanes' ? qty * 7 : qty;
+    blocks.push({
+      type: el.querySelector('.f-type').value,
+      qty: qty,
+      unit: unit,
+      days: days,
+      label: el.querySelector('.f-label').value,
+      customStart: el.querySelector('.f-custom-start').value
+    });
+  });
+  return blocks;
+}
+function readHolidays() {
+  return readHolidaySetFrom('holidaysInput');
+}
+function readLocalHolidaySet(prog) {
+  return readHolidaySetFrom('localHolidays' + prog);
+}
+
+// ---------- Calendar rendering ----------
+// Returns function(date) => one match per progenitor {name, color, type, label}
+function buildSegmentsMap(progList) {
+  return function(date) {
+    const matches = [];
+    progList.forEach(p => {
+      const seg = p.segments.find(s => date >= s.start && date <= s.end);
+      if (seg) matches.push({ name: p.name, color: p.color, type: seg.type, label: seg.label });
+    });
+    return matches;
+  };
+}
+function leaveBackground(m) {
+  return m.type === 'natural'
+    ? m.color
+    : `repeating-linear-gradient(45deg, ${m.color} 0 5px, ${shade(m.color)} 5px 10px)`;
+}
+
+function renderCalendar(progList, holidaySet) {
+  const calDiv = document.getElementById('calendar');
+  calDiv.innerHTML = '';
+  const cols = parseInt(document.getElementById('calColumns').value, 10) || 2;
+  calDiv.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  if (progList.length === 0) return;
+
+  let minDate = null, maxDate = null;
+  progList.forEach(p => {
+    p.segments.forEach(s => {
+      if (!minDate || s.start < minDate) minDate = s.start;
+      if (!maxDate || s.end > maxDate) maxDate = s.end;
+    });
+    if (p.returnDay && (!maxDate || p.returnDay > maxDate)) maxDate = p.returnDay;
+  });
+  if (!minDate) return;
+
+  const lookup = buildSegmentsMap(progList);
+  const todayDmy = formatDMY(new Date());
+
+  let cursorMonth = new Date(minDate.getFullYear(), minDate.getMonth(), 1);
+  const endMonth = new Date(maxDate.getFullYear(), maxDate.getMonth(), 1);
+
+  while (cursorMonth <= endMonth) {
+    const year = cursorMonth.getFullYear(), month = cursorMonth.getMonth();
+    const monthDiv = document.createElement('div');
+    monthDiv.className = 'month';
+    const title = document.createElement('div');
+    title.className = 'month-title';
+    title.textContent = `${t('months')[month]} ${year}`;
+    monthDiv.appendChild(title);
+
+    const table = document.createElement('table');
+    table.className = 'cal';
+    const thead = document.createElement('tr');
+    t('weekdays').forEach(d => {
+      const th = document.createElement('th');
+      th.textContent = d;
+      thead.appendChild(th);
+    });
+    table.appendChild(thead);
+
+    const lastOfMonth = new Date(year, month + 1, 0);
+    const startOffset = (new Date(year, month, 1).getDay() + 6) % 7; // Monday-first index
+
+    let dayCounter = 1 - startOffset;
+    for (let w = 0; w < 6; w++) {
+      const tr = document.createElement('tr');
+      let rowHasDay = false;
+      for (let d = 0; d < 7; d++) {
+        const td = document.createElement('td');
+        if (dayCounter < 1 || dayCounter > lastOfMonth.getDate()) {
+          td.className = 'empty';
+        } else {
+          rowHasDay = true;
+          const date = new Date(year, month, dayCounter);
+          const dmy = formatDMY(date);
+          const matches = lookup(date);
+          const holiday = holidaySet.has(dmy);
+          const localOwners = progList.filter(p => p.localHolidays.has(dmy) && !holiday);
+          const returners = progList.filter(p => p.stretches.some(st => formatDMY(st.returnDay) === dmy));
+          const cls = [];
+          if (isWeekend(date)) cls.push('weekend');
+          if (holiday) cls.push('holiday');
+          if (matches.length > 0) cls.push('has-leave');
+          if (dmy === todayDmy) cls.push('today');
+          if (returners.length) cls.push('return-day');
+          td.className = cls.join(' ');
+
+          const num = document.createElement('div');
+          num.className = 'daynum';
+          num.textContent = dayCounter;
+          td.appendChild(num);
+
+          const titleParts = [];
+          if (matches.length === 1) {
+            td.style.background = leaveBackground(matches[0]);
+          } else if (matches.length >= 2) {
+            const [a, b] = matches;
+            td.style.background = `linear-gradient(135deg, ${a.color} 0 50%, ${b.color} 50% 100%)`;
+          }
+          titleParts.push(...matches.map(m => `${m.name}: ${m.label} (${m.type === 'natural' ? t('natShort') : t('laborShort')})`));
+          if (holiday) titleParts.push(t('tipHoliday'));
+          localOwners.forEach(p => {
+            titleParts.push(t('tipLocal', { name: p.name }));
+            const dot = document.createElement('span');
+            dot.style.cssText = `position:absolute; bottom:2px; right:4px; width:7px; height:7px; border-radius:50%; background:${p.color}; border:1px solid rgba(0,0,0,0.3);`;
+            td.appendChild(dot);
+          });
+          returners.forEach(p => titleParts.push(t('tipReturn', { name: p.name })));
+          if (returners.length) {
+            const badge = document.createElement('span');
+            badge.className = 'ret-badge';
+            badge.textContent = '↩';
+            badge.style.setProperty('--rc', returners.length === 1 ? returners[0].color : '#34c759');
+            td.appendChild(badge);
+          }
+          if (dmy === todayDmy) titleParts.push(t('tipToday'));
+          if (titleParts.length) td.title = titleParts.join(' | ');
+        }
+        tr.appendChild(td);
+        dayCounter++;
+      }
+      if (rowHasDay) table.appendChild(tr);
+    }
+
+    monthDiv.appendChild(table);
+    calDiv.appendChild(monthDiv);
+    cursorMonth = new Date(year, month + 1, 1);
+  }
+}
+// Lighten a #rrggbb colour for the stripe effect.
+function shade(hex) {
+  const c = safeColor(hex).slice(1);
+  const r = Math.min(255, parseInt(c.substr(0,2),16) + 60);
+  const g = Math.min(255, parseInt(c.substr(2,2),16) + 60);
+  const b = Math.min(255, parseInt(c.substr(4,2),16) + 60);
+  return `rgb(${r},${g},${b})`;
+}
+
+function renderLegend(progList) {
+  const legend = document.getElementById('legend');
+  let html = '';
+  progList.forEach(p => {
+    const name = escapeHtml(p.name);
+    html += `<div class="legend-item"><span class="swatch solid" style="--c:${p.color}"></span>${t('legendNatural', { name })}</div>`;
+    html += `<div class="legend-item"><span class="swatch stripe" style="--c:${p.color}"></span>${t('legendLabor', { name })}</div>`;
+  });
+  if (progList.length === 2) {
+    html += `<div class="legend-item"><span class="swatch split" style="--c1:${progList[0].color};--c2:${progList[1].color}"></span>${t('legendBoth')}</div>`;
+  }
+  if (progList.length) {
+    html += `<div class="legend-item"><span class="red-dot">●</span> ${t('legendShared')}</div>`;
+    html += `<div class="legend-item"><span class="swatch" style="box-shadow: inset 0 0 0 3px #34c759, inset 0 0 0 5px #fff; position:relative;"></span>${t('legendReturn')}</div>`;
+    html += `<div class="legend-item no-print"><span class="swatch" style="box-shadow: inset 0 0 0 2px #111;"></span>${t('legendToday')}</div>`;
+  }
+  progList.forEach(p => {
+    if (p.localHolidays.size) {
+      html += `<div class="legend-item"><span style="color:${p.color}">●</span> ${t('legendLocal', { name: escapeHtml(p.name) })}</div>`;
+    }
+  });
+  legend.innerHTML = html;
+}
+
+function renderSummary(progList, globalWarnings) {
+  const el = document.getElementById('summary');
+  let html = globalWarnings.map(w => `<div class="warn">⚠ ${escapeHtml(w)}</div>`).join('');
+  if (!progList.length) {
+    html += `<span style="color:var(--muted)">${escapeHtml(t('noData'))}</span>`;
+  }
+  const dateCell = d => `<span class="d-name">${dayName(d)}</span> ${formatDMY(d)}`;
+  const stat = (key, value, cls) => `<div class="stat ${cls || ''}"><div class="v">${value}</div><div class="k">${key}</div></div>`;
+  progList.forEach(p => {
+    html += `<div class="sum-card" style="--pc:${p.color}">`;
+    html += `<div class="sum-head"><div class="sum-name">${escapeHtml(p.name)}</div>`;
+    if (p.segments.length) {
+      const natTotal = p.segments.filter(s => s.type === 'natural').reduce((n, s) => n + s.days, 0);
+      const labTotal = p.segments.filter(s => s.type !== 'natural').reduce((n, s) => n + s.days, 0);
+      const awayTotal = p.stretches.reduce((n, st) => n + diffDaysInclusive(st.start, st.end), 0);
+      const multi = p.stretches.length > 1;
+      html += '<div class="stats">'
+            + stat(t('statStart'), dateCell(p.stretches[0].start))
+            + stat(t('statLast'), dateCell(p.lastDay))
+            + stat(t(multi ? 'finalReturn' : 'returnDay'), dateCell(p.returnDay), 'ok')
+            + stat(t('statAway'), awayTotal, 'big')
+            + stat(t('statSplit'), `${natTotal} + ${labTotal}`)
+            + '</div></div>';
+
+      html += `<table class="sum"><thead><tr><th>${t('colPeriod')}</th><th>${t('colType')}</th><th class="num">${t('colDays')}</th>`
+            + `<th>${t('colStart')}</th><th>${t('colEnd')}</th></tr></thead><tbody>`;
+      const sorted = p.segments.slice().sort((a, b) => a.start - b.start);
+      p.stretches.forEach((st, i) => {
+        if (multi) {
+          html += `<tr class="stretch-row"><td colspan="5">${t('stretch', { i: i + 1 })}`
+                + ` <span class="muted">· ${t('stretchRange', { start: formatDMY(st.start), end: formatDMY(st.end), n: diffDaysInclusive(st.start, st.end) })}</span></td></tr>`;
+        }
+        sorted.filter(s => s.start >= st.start && s.start <= st.end).forEach(s => {
+          const swatchCls = s.type === 'natural' ? 'solid' : 'stripe';
+          html += `<tr><td>${escapeHtml(s.label)}</td>`
+                + `<td><span class="type-badge"><span class="swatch ${swatchCls}" style="--c:${p.color}"></span>${s.type === 'natural' ? t('natShort') : t('laborShort')}</span></td>`
+                + `<td class="num">${s.days}</td><td>${dateCell(s.start)}</td><td>${dateCell(s.end)}</td></tr>`;
+        });
+        if (multi) {
+          html += `<tr class="return-row"><td colspan="5">↩ ${t('returnDay')}: <b>${dateCell(st.returnDay)}</b></td></tr>`;
+        }
+      });
+      html += '</tbody></table>';
+    } else {
+      html += `</div><div class="muted">${t('noPeriods')}</div>`;
+    }
+    p.warnings.forEach(w => { html += `<div class="warn">⚠ ${escapeHtml(w)}</div>`; });
+    html += '</div>';
+  });
+  el.innerHTML = html;
+}
+// ---------- Main actions ----------
+function buildProgenitor(prog, defaultName, sharedHolidays, warnings) {
+  const startVal = document.getElementById('start' + prog).value;
+  if (!startVal) return null;
+  const local = readLocalHolidaySet(prog);
+  const name = document.getElementById('name' + prog).value || defaultName;
+  if (local.invalid.length) warnings.push(t('warnInvalidLocal', { name, list: local.invalid.join(', ') }));
+  const combined = new Set([...sharedHolidays, ...local.set]);
+  const result = computeSegments(parseISO(startVal), readBlocks(prog), combined);
+  return {
+    key: prog,
+    name,
+    color: safeColor(document.getElementById('color' + prog).value),
+    localHolidays: local.set,
+    holidaysUsed: combined,
+    ...result
+  };
+}
+
+function calculate() {
+  clearTimeout(calcTimer);
+  const shared = readHolidays();
+  const warnings = [];
+  if (shared.invalid.length) warnings.push(t('warnInvalid', { list: shared.invalid.join(', ') }));
+
+  const progList = [];
+  const p1 = buildProgenitor('P1', defaultParentName(1), shared.set, warnings);
+  if (p1) progList.push(p1);
+  if (document.getElementById('enableP2').checked) {
+    const p2 = buildProgenitor('P2', defaultParentName(2), shared.set, warnings);
+    if (p2) progList.push(p2);
+  }
+
+  // Warn when labour-day periods fall in a year with no holidays loaded at all.
+  const years = new Set();
+  progList.forEach(p => p.segments.concat(p.stretches.map(st => ({ start: st.returnDay, end: st.returnDay }))).forEach(s => {
+    for (let y = s.start.getFullYear(); y <= s.end.getFullYear(); y++) years.add(y);
+  }));
+  const yearsWithHolidays = new Set(Array.from(shared.set).map(s => parseDMY(s).getFullYear()));
+  const missing = Array.from(years).filter(y => !yearsWithHolidays.has(y)).sort();
+  if (missing.length) warnings.push(t('warnMissingYears', { list: missing.join(', ') }));
+
+  renderLegend(progList);
+  renderSummary(progList, warnings);
+  renderCalendar(progList, shared.set);
+  updateCollapsedInfo(progList, shared.set);
+  saveState();
+}
+
+function resetAll() {
+  if (!confirm(t('confirmReset'))) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+// ---------- Persistence ----------
+function saveState() {
+  const state = {
+    holidays: document.getElementById('holidaysInput').value,
+    holidayYear: document.getElementById('holidayYear').value,
+    enableP2: document.getElementById('enableP2').checked,
+    calColumns: document.getElementById('calColumns').value,
+    collapsed: Object.fromEntries(COLLAPSIBLE.map(k => [k, isCollapsed(k)])),
+    p1: {
+      name: document.getElementById('nameP1').value,
+      color: document.getElementById('colorP1').value,
+      start: document.getElementById('startP1').value,
+      blocks: readBlocks('P1'),
+      localHolidays: document.getElementById('localHolidaysP1').value
+    },
+    p2: {
+      name: document.getElementById('nameP2').value,
+      color: document.getElementById('colorP2').value,
+      start: document.getElementById('startP2').value,
+      blocks: readBlocks('P2'),
+      localHolidays: document.getElementById('localHolidaysP2').value
+    }
+  };
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+}
+
+function loadState() {
+  suspendAutoCalc = true;
+  let raw = null;
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { /* storage unavailable */ }
+  try {
+    if (!raw) {
+      loadDefaults();
+    } else {
+      try {
+        applyState(JSON.parse(raw));
+      } catch (e) {
+        console.error('Error carregant dades desades', e);
+        document.getElementById('periodsP1').innerHTML = '';
+        document.getElementById('periodsP2').innerHTML = '';
+        loadDefaults();
+      }
+    }
+  } finally {
+    suspendAutoCalc = false;
+  }
+  calculate();
+}
+
+function applyState(state) {
+  document.getElementById('holidaysInput').value = state.holidays || '';
+  document.getElementById('holidayYear').value = state.holidayYear || new Date().getFullYear();
+  document.getElementById('enableP2').checked = !!state.enableP2;
+  document.getElementById('calColumns').value = state.calColumns || '2';
+  COLLAPSIBLE.forEach(k => setCollapsed(k, state.collapsed && state.collapsed[k]));
+  toggleP2();
+  ['P1', 'P2'].forEach(prog => {
+    const s = state[prog.toLowerCase()] || {};
+    if (s.name) document.getElementById('name' + prog).value = s.name;
+    if (s.color) document.getElementById('color' + prog).value = s.color;
+    document.getElementById('start' + prog).value = s.start || '';
+    document.getElementById('localHolidays' + prog).value = s.localHolidays || '';
+    document.getElementById('periods' + prog).innerHTML = '';
+    (s.blocks || []).forEach(b => addPeriod(prog, b));
+  });
+}
+
+function loadDefaults() {
+  const thisYear = new Date().getFullYear();
+  document.getElementById('holidayYear').value = thisYear;
+  document.getElementById('holidaysInput').value = '';
+  // A leave usually spans two calendar years, so preload both.
+  mergeHolidayDates(cataloniaHolidays(thisYear).concat(cataloniaHolidays(thisYear + 1)));
+  // Default the start date to "today" at the moment the HTML is opened.
+  document.getElementById('startP1').value = toISO(new Date());
+  addPeriod('P1', { type: 'natural', qty: 16, unit: 'setmanes', days: 112, label: t('defInitial') });
+  addPeriod('P1', { type: 'laboral', days: 18, label: t('defLactation') });
+  addPeriod('P1', { type: 'laboral', days: 7, label: t('defVacPrev') });
+  addPeriod('P1', { type: 'laboral', days: 9, label: t('defVacCurr') });
+  addPeriod('P2', { type: 'natural', days: 20, label: t('defInitial') });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  setLanguage(currentLang);
+  loadState();
+  document.getElementById('calendar').dataset.ready = '1';
+  // Saved names/labels may still be defaults from another language.
+  setLanguage(currentLang);
+  // Auto-recalculate (and save) on any edit in the forms panel.
+  const forms = document.querySelector('.forms');
+  forms.addEventListener('input', scheduleCalculate);
+  forms.addEventListener('change', scheduleCalculate);
+});
+</script>
+</body>
+</html>
