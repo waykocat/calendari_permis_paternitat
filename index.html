@@ -181,6 +181,17 @@
   .inline-check { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-bottom: 10px; }
   .inline-check input { width: auto; }
 
+  .limits-box { margin: 10px 0 14px; }
+  .limits-status { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .limit-chip { flex: 1 1 150px; background: #f5f6f8; border-radius: 10px; padding: 6px 10px; font-size: 12px; }
+  .limit-chip .lc-label { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+  .limit-chip .lc-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .limit-chip .lc-extra { display: block; font-size: 11px; margin-top: 2px; }
+  .limit-chip.ok { background: rgba(52,199,89,0.14); }
+  .limit-chip.ok .lc-extra { color: #15803d; }
+  .limit-chip.over { background: rgba(255,59,48,0.12); }
+  .limit-chip.over .lc-extra { color: #c0392b; font-weight: 600; }
+
   /* ---------- Apple-like theme ---------- */
   :root {
     --bg: #f5f5f7; --panel: #ffffff; --border: rgba(0,0,0,0.1); --text: #1d1d1f; --muted: #86868b;
@@ -402,6 +413,23 @@
           <input type="date" id="startP1">
         </div>
       </div>
+      <div class="limits-box">
+        <div class="row">
+          <div>
+            <label for="limitParentalP1" data-i18n="limitParentalWeeks"></label>
+            <input type="number" min="0" step="0.5" id="limitParentalP1" onchange="markDirty()">
+          </div>
+          <div>
+            <label for="limitVacationP1" data-i18n="limitVacationDays"></label>
+            <input type="number" min="0" id="limitVacationP1" onchange="markDirty()">
+          </div>
+          <div>
+            <label for="limitLactationP1" data-i18n="limitLactationDays"></label>
+            <input type="number" min="0" id="limitLactationP1" onchange="markDirty()">
+          </div>
+        </div>
+        <div class="limits-status" id="limitsStatusP1"></div>
+      </div>
       <div id="periodsP1"></div>
       <button class="small" onclick="addPeriod('P1')" data-i18n="addPeriod"></button>
 
@@ -441,6 +469,23 @@
           <label for="startP2" data-i18n="startDate"></label>
           <input type="date" id="startP2">
         </div>
+      </div>
+      <div class="limits-box">
+        <div class="row">
+          <div>
+            <label for="limitParentalP2" data-i18n="limitParentalWeeks"></label>
+            <input type="number" min="0" step="0.5" id="limitParentalP2" onchange="markDirty()">
+          </div>
+          <div>
+            <label for="limitVacationP2" data-i18n="limitVacationDays"></label>
+            <input type="number" min="0" id="limitVacationP2" onchange="markDirty()">
+          </div>
+          <div>
+            <label for="limitLactationP2" data-i18n="limitLactationDays"></label>
+            <input type="number" min="0" id="limitLactationP2" onchange="markDirty()">
+          </div>
+        </div>
+        <div class="limits-status" id="limitsStatusP2"></div>
       </div>
       <div id="periodsP2"></div>
       <button class="small" onclick="addPeriod('P2')" data-i18n="addPeriod"></button>
@@ -538,6 +583,16 @@ const I18N = {
     typeLabor: 'Dies laborables',
     unitDays: 'dies',
     unitWeeks: 'setmanes',
+    category: 'Categoria',
+    catParental: 'Permís parental',
+    catVacation: 'Vacances',
+    catLactation: 'Lactància',
+    catOther: 'Altres',
+    limitParentalWeeks: 'Permís parental (setmanes màx.)',
+    limitVacationDays: 'Vacances (dies màx.)',
+    limitLactationDays: 'Lactància (dies laborables màx.)',
+    limitRemaining: 'Falten {n} {unit}',
+    limitExceeded: "T'has passat {n} {unit}",
     customStart: "Data d'inici personalitzada (opcional, si no s'indica continua just després del període anterior)",
     natShort: 'naturals',
     laborShort: 'laborables',
@@ -615,6 +670,16 @@ const I18N = {
     typeLabor: 'Días laborables',
     unitDays: 'días',
     unitWeeks: 'semanas',
+    category: 'Categoría',
+    catParental: 'Permiso parental',
+    catVacation: 'Vacaciones',
+    catLactation: 'Lactancia',
+    catOther: 'Otros',
+    limitParentalWeeks: 'Permiso parental (semanas máx.)',
+    limitVacationDays: 'Vacaciones (días máx.)',
+    limitLactationDays: 'Lactancia (días laborables máx.)',
+    limitRemaining: 'Quedan {n} {unit}',
+    limitExceeded: 'Te has pasado {n} {unit}',
     customStart: 'Fecha de inicio personalizada (opcional, si no se indica continúa justo después del periodo anterior)',
     natShort: 'naturales',
     laborShort: 'laborables',
@@ -692,6 +757,16 @@ const I18N = {
     typeLabor: 'Working days',
     unitDays: 'days',
     unitWeeks: 'weeks',
+    category: 'Category',
+    catParental: 'Parental leave',
+    catVacation: 'Vacation',
+    catLactation: 'Breastfeeding leave',
+    catOther: 'Other',
+    limitParentalWeeks: 'Parental leave (max. weeks)',
+    limitVacationDays: 'Vacation (max. days)',
+    limitLactationDays: 'Breastfeeding leave (max. working days)',
+    limitRemaining: '{n} {unit} left',
+    limitExceeded: 'Over by {n} {unit}',
     customStart: 'Custom start date (optional, if empty it continues right after the previous period)',
     natShort: 'calendar',
     laborShort: 'working',
@@ -1048,6 +1123,15 @@ function periodRowTemplate(id, block) {
           <label data-i18n="label">${escapeHtml(t('label'))}</label>
           <input type="text" class="f-label" value="${escapeHtml(block.label || '')}" onchange="markDirty()">
         </div>
+        <div>
+          <label data-i18n="category">${escapeHtml(t('category'))}</label>
+          <select onchange="markDirty()" class="f-category">
+            <option value="parental" ${block.category==='parental'?'selected':''} data-i18n="catParental">${escapeHtml(t('catParental'))}</option>
+            <option value="vacances" ${block.category==='vacances'?'selected':''} data-i18n="catVacation">${escapeHtml(t('catVacation'))}</option>
+            <option value="lactancia" ${block.category==='lactancia'?'selected':''} data-i18n="catLactation">${escapeHtml(t('catLactation'))}</option>
+            <option value="altres" ${(!block.category || block.category==='altres')?'selected':''} data-i18n="catOther">${escapeHtml(t('catOther'))}</option>
+          </select>
+        </div>
       </div>
       <div class="row custom-start-row">
         <div>
@@ -1061,7 +1145,7 @@ let blockCounter = 0;
 function addPeriod(prog, block) {
   blockCounter++;
   const container = document.getElementById('periods' + prog);
-  const b = block || { type: 'laboral', days: 1, label: '' };
+  const b = block || { type: 'laboral', days: 1, label: '', category: 'altres' };
   container.insertAdjacentHTML('beforeend', periodRowTemplate(blockCounter, b));
   markDirty();
 }
@@ -1123,6 +1207,7 @@ function readBlocks(prog) {
       unit: unit,
       days: days,
       label: el.querySelector('.f-label').value,
+      category: el.querySelector('.f-category').value,
       customStart: el.querySelector('.f-custom-start').value
     });
   });
@@ -1297,6 +1382,42 @@ function renderLegend(progList) {
   legend.innerHTML = html;
 }
 
+// ---------- Weeks/days limits per category and progenitor ----------
+function fmtNum(n) {
+  const r = Math.round(n * 100) / 100;
+  return Number.isInteger(r) ? String(r) : String(r.toFixed(2)).replace(/0+$/, '').replace(/\.$/, '');
+}
+function computeLimits(prog) {
+  const blocks = readBlocks(prog);
+  const sumDays = cat => blocks.filter(b => b.category === cat).reduce((n, b) => n + (b.days || 0), 0);
+  const limitVal = id => {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) ? 0 : v;
+  };
+  return {
+    parental: { assigned: sumDays('parental') / 7, limit: limitVal('limitParental' + prog), unit: t('unitWeeks'), labelKey: 'limitParentalWeeks' },
+    vacances: { assigned: sumDays('vacances'), limit: limitVal('limitVacation' + prog), unit: t('unitDays'), labelKey: 'limitVacationDays' },
+    lactancia: { assigned: sumDays('lactancia'), limit: limitVal('limitLactation' + prog), unit: t('unitDays'), labelKey: 'limitLactationDays' }
+  };
+}
+function renderLimitsStatus(prog) {
+  const el = document.getElementById('limitsStatus' + prog);
+  if (!el) return;
+  const limits = computeLimits(prog);
+  el.innerHTML = Object.values(limits).map(l => {
+    const diff = l.limit - l.assigned;
+    const state = l.limit > 0 ? (diff < 0 ? 'over' : 'ok') : '';
+    const extra = l.limit > 0
+      ? (diff < 0 ? t('limitExceeded', { n: fmtNum(-diff), unit: l.unit }) : t('limitRemaining', { n: fmtNum(diff), unit: l.unit }))
+      : '';
+    return `<div class="limit-chip ${state}">`
+      + `<span class="lc-label">${escapeHtml(t(l.labelKey))}</span>`
+      + `<span class="lc-val">${fmtNum(l.assigned)} / ${fmtNum(l.limit)} ${escapeHtml(l.unit)}</span>`
+      + (extra ? `<span class="lc-extra">${escapeHtml(extra)}</span>` : '')
+      + `</div>`;
+  }).join('');
+}
+
 function renderSummary(progList, globalWarnings) {
   const el = document.getElementById('summary');
   let html = globalWarnings.map(w => `<div class="warn">⚠ ${escapeHtml(w)}</div>`).join('');
@@ -1394,6 +1515,8 @@ function calculate() {
   renderSummary(progList, warnings);
   renderCalendar(progList, shared.set);
   updateCollapsedInfo(progList, shared.set);
+  renderLimitsStatus('P1');
+  renderLimitsStatus('P2');
   saveState();
 }
 
@@ -1416,14 +1539,20 @@ function saveState() {
       color: document.getElementById('colorP1').value,
       start: document.getElementById('startP1').value,
       blocks: readBlocks('P1'),
-      localHolidays: document.getElementById('localHolidaysP1').value
+      localHolidays: document.getElementById('localHolidaysP1').value,
+      limitParental: document.getElementById('limitParentalP1').value,
+      limitVacation: document.getElementById('limitVacationP1').value,
+      limitLactation: document.getElementById('limitLactationP1').value
     },
     p2: {
       name: document.getElementById('nameP2').value,
       color: document.getElementById('colorP2').value,
       start: document.getElementById('startP2').value,
       blocks: readBlocks('P2'),
-      localHolidays: document.getElementById('localHolidaysP2').value
+      localHolidays: document.getElementById('localHolidaysP2').value,
+      limitParental: document.getElementById('limitParentalP2').value,
+      limitVacation: document.getElementById('limitVacationP2').value,
+      limitLactation: document.getElementById('limitLactationP2').value
     }
   };
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
@@ -1465,6 +1594,9 @@ function applyState(state) {
     if (s.color) document.getElementById('color' + prog).value = s.color;
     document.getElementById('start' + prog).value = s.start || '';
     document.getElementById('localHolidays' + prog).value = s.localHolidays || '';
+    document.getElementById('limitParental' + prog).value = s.limitParental !== undefined ? s.limitParental : 16;
+    document.getElementById('limitVacation' + prog).value = s.limitVacation !== undefined ? s.limitVacation : 16;
+    document.getElementById('limitLactation' + prog).value = s.limitLactation !== undefined ? s.limitLactation : 18;
     document.getElementById('periods' + prog).innerHTML = '';
     (s.blocks || []).forEach(b => addPeriod(prog, b));
   });
@@ -1478,11 +1610,17 @@ function loadDefaults() {
   mergeHolidayDates(cataloniaHolidays(thisYear).concat(cataloniaHolidays(thisYear + 1)));
   // Default the start date to "today" at the moment the HTML is opened.
   document.getElementById('startP1').value = toISO(new Date());
-  addPeriod('P1', { type: 'natural', qty: 16, unit: 'setmanes', days: 112, label: t('defInitial') });
-  addPeriod('P1', { type: 'laboral', days: 18, label: t('defLactation') });
-  addPeriod('P1', { type: 'laboral', days: 7, label: t('defVacPrev') });
-  addPeriod('P1', { type: 'laboral', days: 9, label: t('defVacCurr') });
-  addPeriod('P2', { type: 'natural', days: 20, label: t('defInitial') });
+  document.getElementById('limitParentalP1').value = 16;
+  document.getElementById('limitVacationP1').value = 16;
+  document.getElementById('limitLactationP1').value = 18;
+  document.getElementById('limitParentalP2').value = 16;
+  document.getElementById('limitVacationP2').value = 16;
+  document.getElementById('limitLactationP2').value = 18;
+  addPeriod('P1', { type: 'natural', qty: 16, unit: 'setmanes', days: 112, label: t('defInitial'), category: 'parental' });
+  addPeriod('P1', { type: 'laboral', days: 18, label: t('defLactation'), category: 'lactancia' });
+  addPeriod('P1', { type: 'laboral', days: 7, label: t('defVacPrev'), category: 'vacances' });
+  addPeriod('P1', { type: 'laboral', days: 9, label: t('defVacCurr'), category: 'vacances' });
+  addPeriod('P2', { type: 'natural', days: 20, label: t('defInitial'), category: 'parental' });
 }
 
 window.addEventListener('DOMContentLoaded', () => {
